@@ -1,0 +1,32 @@
+DocuPriv - fabrication de l'application Windows
+================================================
+
+Ce dossier contient tout ce qu'il faut pour fabriquer DocuPriv.exe sur un poste Windows 10/11 x64.
+
+Prérequis du poste de fabrication (pas du poste du juriste) :
+- Python 3.13 x64, installé depuis python.org (cocher « py launcher ») ;
+- une connexion Internet pour la première installation des bibliothèques (environ 300 Mo une fois installées ;
+  PyTorch n'est pas utilisé).
+
+Poste du juriste : Windows 10/11 x64, 8 Go de mémoire au minimum (16 Go recommandés), et le
+composant Microsoft Edge WebView2 (présent d'origine sur Windows 11 et sur les Windows 10 à jour).
+L'application occupe environ 860 Mo une fois décompressée.
+
+Fabrication :
+1. Copier ce dossier sur le poste Windows, dans un chemin court sans accents (ex. C:\build\docupriv).
+2. Double-cliquer sur build_windows.bat (ou le lancer depuis une invite de commandes).
+3. Le script installe les bibliothèques, compile, puis lance un auto-test sans fenêtre :
+   anonymisation d'un contrat fictif avec le vrai modèle. En cas d'échec, rien n'est archivé.
+
+Résultat :
+- dist\DocuPriv\DocuPriv.exe : l'application (garder tout le dossier dist\DocuPriv ensemble) ;
+- DocuPriv-windows-x64.zip : le même dossier compressé, à copier sur le poste du juriste.
+
+Sur le poste du juriste : décompresser le zip, lancer DocuPriv.exe. Ni Python ni Internet requis.
+Les réglages, projets et la clé de chiffrement sont rangés dans %APPDATA%\DocuPriv.
+Windows affiche un avertissement SmartScreen (application non signée) : « Informations
+complémentaires », puis « Exécuter quand même ».
+
+Vérifier le fonctionnement hors ligne : réseau coupé, lancer dans une invite de commandes
+    dist\DocuPriv\DocuPriv.exe --selftest
+puis lire %APPDATA%\DocuPriv\logs\selftest.json (« ok »: true attendu).

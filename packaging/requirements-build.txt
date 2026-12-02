@@ -1,0 +1,14 @@
+# Build environment of the packaged application: release dependencies only.
+# Versions match the development environment where the ONNX INT8 package was validated.
+# No PyTorch: the release edition runs the model through ONNX Runtime, and the finance
+# probe, semantic signatures and steering vector through NumPy (.npz assets). The build checks
+# that torch is absent before packaging.
+onnxruntime==1.29.0
+transformers==5.13.1
+tokenizers==0.22.2
+numpy==2.4.6
+cryptography==50.0.1
+pywebview==6.2.1
+pypdf>=5.1.0
+python-docx>=1.1.2
+pyinstaller>=6.10

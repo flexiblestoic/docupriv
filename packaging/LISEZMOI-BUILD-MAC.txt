@@ -1,0 +1,43 @@
+DocuPriv - fabrication de l'application macOS
+==============================================
+
+Ce dossier contient tout ce qu'il faut pour fabriquer DocuPriv.app sur un Mac (macOS 14 ou plus).
+Sans Mac sous la main, le workflow GitHub Actions « Build macOS » (.github/workflows/build-macos.yml)
+fait la même chose sur un Mac loué par GitHub et fournit le zip en téléchargement.
+
+Sans Mac, par GitHub Actions (une fois pour toutes, puis à chaque nouveau modèle) :
+1. Sur le poste de développement : python scripts/package_model_release.py
+   (vérifie le modèle et écrit build/onnx_v9_long.zip, environ 700 Mo ; n'envoie rien).
+2. Téléverser ce zip dans une release du dépôt avec la commande gh affichée par le script.
+3. Pousser le code, puis GitHub > Actions > « Build macOS » > « Run workflow ».
+4. Télécharger le zip DocuPriv-macos-arm64 en bas de la page du run (conservé 14 jours).
+
+Prérequis du poste de fabrication (pas du poste du juriste) :
+- Python 3.13 installé depuis python.org (commande « python3.13 ») ;
+- une connexion Internet pour la première installation des bibliothèques (PyTorch n'est pas utilisé).
+
+L'application produite correspond au processeur du Mac de fabrication : un Mac Apple Silicon
+(M1 à M4) produit DocuPriv-macos-arm64.zip, un Mac Intel produit DocuPriv-macos-x86_64.zip.
+
+Poste du juriste : macOS 14 (Sonoma) ou plus, 8 Go de mémoire au minimum (16 Go recommandés).
+
+Fabrication :
+1. Copier ce dossier sur le Mac, dans un chemin sans espaces ni accents.
+2. Dans le Terminal : bash build_macos.sh
+3. Le script installe les bibliothèques, compile, puis lance un auto-test sans fenêtre :
+   anonymisation d'un contrat fictif avec le vrai modèle. En cas d'échec, rien n'est archivé.
+
+Résultat :
+- dist/DocuPriv.app : l'application ;
+- DocuPriv-macos-<processeur>.zip : la même application compressée, à copier sur le Mac du juriste.
+
+Sur le Mac du juriste : décompresser le zip, glisser DocuPriv.app dans « Applications ».
+L'application n'est pas signée par un compte développeur Apple : au premier lancement, macOS la
+bloque. Clic droit (ou Ctrl-clic) sur DocuPriv.app, « Ouvrir », puis confirmer « Ouvrir ». Sur
+macOS 15 et plus : Réglages Système > Confidentialité et sécurité > « Ouvrir quand même ».
+Les réglages, projets et la clé de chiffrement sont rangés dans
+~/Library/Application Support/DocuPriv.
+
+Vérifier le fonctionnement hors ligne : réseau coupé, dans le Terminal
+    /Applications/DocuPriv.app/Contents/MacOS/DocuPriv --selftest
+puis lire ~/Library/Application Support/DocuPriv/logs/selftest.json (« ok »: true attendu).

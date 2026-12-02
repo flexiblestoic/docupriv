@@ -1,0 +1,110 @@
+# DocuPriv - macOS build on a GitHub-hosted Mac (macOS build).
+#
+# Started by hand (Actions tab > "Build macOS" > "Run workflow") or by a push to a macos-build*
+# branch, never by ordinary pushes: a macOS minute costs ten Linux minutes on a private repository. It builds the commit of the chosen branch, so the code to
+# package must be committed and pushed.
+#
+# The ONNX model (about 700 MB) is not in Git. It is read from a release asset of this
+# repository, uploaded once from the development machine (see packaging/LISEZMOI-BUILD-MAC.txt):
+#     tag: model-onnx-v9-long   asset: onnx_v9_long.zip   (contents: onnx_v9_long/<files>)
+# make_build_kit.py checks every model file against its manifest (SHA-256) before packaging.
+#
+# Result: an "artifact" DocuPriv-macos-<arch> (zip of DocuPriv.app, ad hoc signed, not notarized)
+# to download from the run page. The build fails, and nothing is published, if the self-test
+# (anonymization of a synthetic contract with the real model) fails.
+name: Build macOS
+
+on:
+  # A push to a branch named macos-build* also builds (Apple Silicon only, default model tag):
+  # GitHub only offers "Run workflow" for workflows already on the default branch.
+  push:
+    branches: ["macos-build*"]
+  workflow_dispatch:
+    inputs:
+      intel:
+        description: "Also build for Intel Macs (x86_64), in addition to Apple Silicon"
+        type: boolean
+        default: false
+      model_tag:
+        description: "Release tag holding onnx_v9_long.zip"
+        type: string
+        default: model-onnx-v9-long
+
+permissions:
+  contents: read
+
+jobs:
+  # Chooses the Macs to use, so that an Intel runner is not even started when not requested.
+  targets:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        run: |
+          if [ "${{ inputs.intel }}" = "true" ]; then
+            echo 'matrix=[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'matrix=[{"runner":"macos-15","arch":"arm64"}]' >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: targets
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Download the ONNX model from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.model_tag || 'model-onnx-v9-long' }}" --pattern onnx_v9_long.zip --dir "$RUNNER_TEMP"
+          # "models" is tracked as a symbolic link to a folder of the development machine; on the
+          # runner it points nowhere, so it is replaced by a real folder.
+          if [ -L models ]; then rm models; fi
+          mkdir -p models
+          ditto -x -k "$RUNNER_TEMP/onnx_v9_long.zip" models
+          ls -la models/onnx_v9_long
+
+      - name: Assemble the macOS build kit (model checked against its manifest)
+        run: |
+          python -m pip install "numpy==2.4.6"
+          python scripts/make_build_kit.py --platform macos --skip-frontend --out build/macos-kit
+
+      - name: Compile, self-test and zip
+        env:
+          PYTHON: python
+        run: bash build/macos-kit/build_macos.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DocuPriv-macos-${{ matrix.arch }}
+          path: |
+            build/macos-kit/DocuPriv-macos-${{ matrix.arch }}.zip
+            build/macos-kit/build-info.json
+            build/macos-kit/selftest-home/logs/selftest.json
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docupriv"
+version = "0.1.0"
+description = "Local-first anonymization of legal documents."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "DocuPriv contributors" }]
+dependencies = [
+    "onnxruntime>=1.20",
+    "transformers>=4.46",
+    "tokenizers>=0.20",
+    "numpy>=1.26",
+    "cryptography>=42",
+    "pywebview>=5.1",
+    "pypdf>=5.1.0",
+    "python-docx>=1.1.2",
+]
+
+[project.optional-dependencies]
+# OCR fallback for scanned PDFs (needs the Tesseract program) and richer extraction.
+ocr = ["kreuzberg>=4.2.15", "pypdfium2>=4.30.0", "pytesseract>=0.3.13"]
+
+[project.scripts]
+docupriv = "docupriv.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+docupriv = ["mechanistic/assets/*.npz"]

@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+*.log
+
+# Local data, documents and model weights never belong in Git.
+.env
+models/
+input/
+output/
+projects/
+docupriv.config.json

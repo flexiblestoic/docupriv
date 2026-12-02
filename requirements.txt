@@ -1,0 +1,10 @@
+# Runtime dependencies (same as pyproject.toml). The packaged builds pin exact versions in
+# packaging/requirements-build.txt.
+onnxruntime>=1.20
+transformers>=4.46
+tokenizers>=0.20
+numpy>=1.26
+cryptography>=42
+pywebview>=5.1
+pypdf>=5.1.0
+python-docx>=1.1.2
